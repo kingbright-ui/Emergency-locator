@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Users')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+
+<div class="container-fluid mt-3 px-4">
+    <h3 class="mb-3">User accounts</h3>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+            <tr>
+                <th>Name</th><th>Username</th><th>Email</th><th>Role</th>
+                <th>Area (volunteers)</th><th>Status</th><th>Registered</th><th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.fullName}">Name</td>
+                <td th:text="${u.username}">username</td>
+                <td th:text="${u.email}">email</td>
+                <td th:text="${u.role}">ROLE</td>
+                <td>
+                    <form th:if="${u.role.name() == 'VOLUNTEER'}"
+                          th:action="@{/admin/users/{id}/area(id=${u.id})}" method="post" class="d-flex gap-1">
+                        <select name="areaId" class="form-select form-select-sm" style="width: 9rem;">
+                            <option value="" th:if="${u.area == null}" selected>-- none --</option>
+                            <option th:each="a : ${areas}" th:value="${a.id}" th:text="${a.name}"
+                                    th:selected="${u.area != null and u.area.id == a.id}">Kibera</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Set</button>
+                    </form>
+                    <span th:unless="${u.role.name() == 'VOLUNTEER'}" class="text-muted">-</span>
+                </td>
+                <td>
+                    <span class="badge text-bg-success" th:if="${u.approved}">Approved</span>
+                    <span class="badge text-bg-warning" th:unless="${u.approved}">Pending / suspended</span>
+                </td>
+                <td th:text="${#temporals.format(u.createdAt, 'dd MMM yyyy')}">date</td>
+                <td>
+                    <form th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post">
+                        <button type="submit" class="btn btn-sm"
+                                th:classappend="${u.approved} ? 'btn-outline-secondary' : 'btn-success'"
+                                th:text="${u.approved} ? 'Suspend' : 'Approve'">Approve</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

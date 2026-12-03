@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Report an incident')}"></head>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container mt-3 mb-5">
+    <h3 class="mb-1">Report an incident or a need</h3>
+    <p class="text-muted">Examples: a blocked road, a fire, or a family that needs shelter. A volunteer will verify your report before it appears on the public map.</p>
+
+    <form th:action="@{/incidents/save}" th:object="${incidentForm}" method="post" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label" for="type">What are you reporting?</label>
+                    <select class="form-select" th:field="*{type}">
+                        <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label}">Blocked road</option>
+                    </select>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('type')}" th:errors="*{type}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="areaId">Area</label>
+                    <select class="form-select" th:field="*{areaId}">
+                        <option value="">-- choose area --</option>
+                        <option th:each="a : ${areas}" th:value="${a.id}" th:text="${a.name}">Kibera</option>
+                    </select>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('areaId')}" th:errors="*{areaId}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="description">What is happening?</label>
+                    <textarea class="form-control" rows="4" th:field="*{description}"
+                              placeholder="Keep it short and factual. Do not include phone numbers or names."></textarea>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Location: click the map, or use your current position</label>
+                <div id="pickMap" style="height: 300px; border-radius: .5rem;" class="mb-2"></div>
+                <button type="button" id="useHere" class="btn btn-outline-secondary btn-sm mb-3">Use my current location</button>
+                <input type="hidden" th:field="*{latitude}">
+                <input type="hidden" th:field="*{longitude}">
+                <div id="coordText" class="small text-muted mb-1"></div>
+                <div class="text-danger small" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}"></div>
+                <div class="text-danger small" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-danger">Submit report</button>
+        <a class="btn btn-outline-secondary" th:href="@{/}">Cancel</a>
+    </form>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (function () {
+        var latEl = document.getElementById('latitude');
+        var lngEl = document.getElementById('longitude');
+        var textEl = document.getElementById('coordText');
+        var lat = parseFloat(latEl.value);
+        var lng = parseFloat(lngEl.value);
+        var hasPoint = !isNaN(lat) && !isNaN(lng);
+
+        var map = L.map('pickMap').setView(hasPoint ? [lat, lng] : [-1.2921, 36.8219], hasPoint ? 16 : 11);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        var marker = hasPoint ? L.marker([lat, lng]).addTo(map) : null;
+        if (hasPoint) { textEl.textContent = 'Location set: ' + lat.toFixed(5) + ', ' + lng.toFixed(5); }
+
+        function setPoint(la, ln) {
+            latEl.value = la.toFixed(6);
+            lngEl.value = ln.toFixed(6);
+            textEl.textContent = 'Location set: ' + la.toFixed(5) + ', ' + ln.toFixed(5);
+            if (marker) { marker.setLatLng([la, ln]); } else { marker = L.marker([la, ln]).addTo(map); }
+        }
+
+        map.on('click', function (e) { setPoint(e.latlng.lat, e.latlng.lng); });
+
+        document.getElementById('useHere').addEventListener('click', function () {
+            if (!navigator.geolocation) { textEl.textContent = 'Your browser does not support location.'; return; }
+            textEl.textContent = 'Getting your location...';
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                setPoint(pos.coords.latitude, pos.coords.longitude);
+                map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            }, function () {
+                textEl.textContent = 'Could not get your location. Click the map instead.';
+            }, {enableHighAccuracy: true, timeout: 10000});
+        });
+    })();
+</script>
+</body>
+</html>

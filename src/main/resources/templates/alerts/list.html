@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Alerts')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+
+<div class="container-fluid mt-3 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0">Alerts</h3>
+            <div class="text-muted small" th:text="${scopeLabel}">Showing: all areas</div>
+        </div>
+        <a class="btn btn-danger" th:href="@{/alerts/new}">+ Publish alert</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+            <tr><th>Severity</th><th>Title</th><th>Message</th><th>Area</th><th>By</th><th>Expires</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${alerts}">
+                <td>
+                    <span class="badge"
+                          th:classappend="${a.severity.name() == 'CRITICAL'} ? 'text-bg-danger' : (${a.severity.name() == 'WARNING'} ? 'text-bg-warning' : 'text-bg-info')"
+                          th:text="${a.severity.label}">Warning</span>
+                </td>
+                <td th:text="${a.title}">Title</td>
+                <td th:text="${a.message}">Message</td>
+                <td th:text="${a.area != null} ? ${a.area.name} : 'All areas'">Kibera</td>
+                <td th:text="${a.createdBy}">user</td>
+                <td th:text="${#temporals.format(a.expiresAt, 'dd MMM yyyy HH:mm')}">date</td>
+                <td>
+                    <span class="badge text-bg-success" th:if="${a.active and a.expiresAt.isAfter(now)}">Active</span>
+                    <span class="badge text-bg-secondary" th:if="${!a.active}">Deactivated</span>
+                    <span class="badge text-bg-light border" th:if="${a.active and !a.expiresAt.isAfter(now)}">Expired</span>
+                </td>
+                <td>
+                    <form th:if="${a.active and a.expiresAt.isAfter(now)}"
+                          th:action="@{/alerts/{id}/deactivate(id=${a.id})}" method="post"
+                          onsubmit="return confirm('Deactivate this alert now?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(alerts)}">
+                <td colspan="8" class="text-center text-muted">No alerts yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

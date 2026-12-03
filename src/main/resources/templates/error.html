@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Error')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container mt-5 text-center">
+    <h1 class="display-3" th:text="${status}">Error</h1>
+    <p class="lead"
+       th:text="${status == 403} ? 'You do not have permission to open this page.' : (${status == 404} ? 'We could not find that page.' : 'Something went wrong on our side. Please try again.')">
+        Something went wrong.
+    </p>
+    <a class="btn btn-danger" th:href="@{/}">Back to the map</a>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

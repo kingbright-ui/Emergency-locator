@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Register')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container mt-4 mb-5" style="max-width: 520px;">
+    <h3 class="mb-3">Create an account</h3>
+
+    <form th:action="@{/register}" th:object="${registerForm}" method="post" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="fullName">Full name</label>
+            <input class="form-control" type="text" th:field="*{fullName}">
+            <div class="text-danger small" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="username">Username</label>
+            <input class="form-control" type="text" th:field="*{username}">
+            <div class="text-danger small" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" type="email" th:field="*{email}">
+            <div class="text-danger small" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="password">Password (at least 8 characters)</label>
+            <input class="form-control" type="password" th:field="*{password}">
+            <div class="text-danger small" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="accountRole">I am registering as</label>
+            <select class="form-select" th:field="*{accountRole}">
+                <option value="RESIDENT">Resident (active immediately)</option>
+                <option value="VOLUNTEER">Volunteer or responder (needs admin approval)</option>
+            </select>
+        </div>
+        <div class="mb-3" id="areaGroup">
+            <label class="form-label" for="areaId">Your area (volunteers only)</label>
+            <select class="form-select" th:field="*{areaId}">
+                <option value="">-- choose area --</option>
+                <option th:each="a : ${areas}" th:value="${a.id}" th:text="${a.name}">Kibera</option>
+            </select>
+            <div class="form-text">You will only be able to manage resources and verify reports in this area.</div>
+            <div class="text-danger small" th:if="${#fields.hasErrors('areaId')}" th:errors="*{areaId}"></div>
+        </div>
+        <button type="submit" class="btn btn-danger w-100">Register</button>
+    </form>
+    <p class="mt-3">Already registered? <a th:href="@{/login}">Log in</a>.</p>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+<script>
+    (function () {
+        var role = document.getElementById('accountRole');
+        var group = document.getElementById('areaGroup');
+        function toggle() { group.style.display = role.value === 'VOLUNTEER' ? '' : 'none'; }
+        role.addEventListener('change', toggle);
+        toggle();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Find help')}"></head>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+<style>
+    #map { height: 72vh; min-height: 360px; border-radius: .5rem; }
+    #resultList { max-height: 48vh; overflow-y: auto; }
+</style>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+<div id="alertBanner" class="container-fluid mt-3"></div>
+
+<div class="container-fluid mt-3">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Find the nearest help</h5>
+                    <div class="mb-2">
+                        <label class="form-label" for="typeFilter">Resource type</label>
+                        <select id="typeFilter" class="form-select">
+                            <option value="">All resource types</option>
+                            <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label}">Shelter</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="emergencyFilter">Emergency type</label>
+                        <select id="emergencyFilter" class="form-select">
+                            <option value="">Any emergency</option>
+                            <option th:each="e : ${emergencies}" th:value="${e.name()}" th:text="${e.label}">Flood</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="radiusFilter">Within (used with my location)</label>
+                        <select id="radiusFilter" class="form-select">
+                            <option value="2">2 km</option>
+                            <option value="5" selected>5 km</option>
+                            <option value="10">10 km</option>
+                            <option value="25">25 km</option>
+                            <option value="">Any distance</option>
+                        </select>
+                    </div>
+
+                    <!-- Area Selection -->
+                    <div class="mb-3">
+
+                        <div class="form-check mb-2">
+                            <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    id="autoArea"
+                            >
+
+                            <label class="form-check-label" for="autoArea">
+                                Automatically detect selected area
+                            </label>
+                        </div>
+
+                        <label class="form-label" for="selectedArea">
+                            Selected Area
+                        </label>
+
+                        <input
+                                type="text"
+                                id="selectedArea"
+                                class="form-control"
+                                placeholder="Click or draw an area on the map"
+                                readonly
+                        >
+
+                        <small class="text-muted">
+                            Enable automatic detection, then click the map
+                            or draw an area to select it.
+                        </small>
+
+                        <button
+                                type="button"
+                                id="clearAreaBtn"
+                                class="btn btn-sm btn-outline-secondary mt-2"
+                        >
+                            Clear selected area
+                        </button>
+
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="showIncidents" checked>
+                        <label class="form-check-label" for="showIncidents">Show verified incident reports (red dots)</label>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button id="applyBtn" type="button" class="btn btn-danger">Apply filters</button>
+                        <button id="locateBtn" type="button" class="btn btn-outline-danger">Use my location</button>
+                        <button id="clearLocationBtn" type="button" class="btn btn-link btn-sm d-none">Stop using my location</button>
+                        <a class="btn btn-outline-dark" th:href="@{/incidents/new}">Report an incident or need</a>
+                    </div>
+                </div>
+            </div>
+            <div id="status" class="small text-muted mb-2" aria-live="polite"></div>
+            <div id="resultList" class="list-group"></div>
+        </div>
+        <div class="col-lg-8">
+            <div id="map"></div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+
+<!-- Leaflet core -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Leaflet drawing library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+<!-- Your existing map JavaScript -->
+<script th:src="@{/js/map.js}"></script>
+</body>
+</html>

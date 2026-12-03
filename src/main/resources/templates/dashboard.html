@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container-fluid mt-3 px-4 mb-5">
+    <h3 class="mb-3">Dashboard</h3>
+
+    <div id="loadError" class="alert alert-danger d-none">Could not load dashboard data. Refresh the page.</div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-2"><div class="card text-center shadow-sm"><div class="card-body">
+            <div class="fs-2 fw-bold text-success" id="openResources">-</div><div class="small text-muted">Open resources</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card text-center shadow-sm"><div class="card-body">
+            <div class="fs-2 fw-bold text-warning" id="fullResources">-</div><div class="small text-muted">Full resources</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card text-center shadow-sm"><div class="card-body">
+            <div class="fs-2 fw-bold text-secondary" id="closedResources">-</div><div class="small text-muted">Closed resources</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card text-center shadow-sm"><div class="card-body">
+            <div class="fs-2 fw-bold text-warning" id="pendingIncidents">-</div><div class="small text-muted">Reports to review</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card text-center shadow-sm"><div class="card-body">
+            <div class="fs-2 fw-bold text-danger" id="verifiedIncidents">-</div><div class="small text-muted">Verified reports</div></div></div></div>
+        <div class="col-6 col-md-2"><div class="card text-center shadow-sm"><div class="card-body">
+            <div class="fs-2 fw-bold text-primary" id="activeAlerts">-</div><div class="small text-muted">Active alerts</div></div></div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body">
+            <h6 class="card-title">Resources per area</h6>
+            <div style="position: relative; height: 300px;"><canvas id="chResArea"></canvas></div>
+        </div></div></div>
+        <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body">
+            <h6 class="card-title">Incident reports per area</h6>
+            <div style="position: relative; height: 300px;"><canvas id="chIncArea"></canvas></div>
+        </div></div></div>
+        <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body">
+            <h6 class="card-title">Reports by type (excluding rejected)</h6>
+            <div style="position: relative; height: 300px;"><canvas id="chIncType"></canvas></div>
+        </div></div></div>
+        <div class="col-lg-6"><div class="card shadow-sm"><div class="card-body">
+            <h6 class="card-title">Resources by type</h6>
+            <div style="position: relative; height: 300px;"><canvas id="chResType"></canvas></div>
+        </div></div></div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        var palette = ['#dc3545', '#fd7e14', '#ffc107', '#198754', '#0d6efd', '#6f42c1', '#6c757d'];
+
+        function setText(id, value) { document.getElementById(id).textContent = value; }
+
+        function baseOptions() {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {y: {beginAtZero: true, ticks: {precision: 0}}}
+            };
+        }
+
+        fetch('/api/dashboard')
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(function (d) {
+                setText('openResources', d.openResources);
+                setText('fullResources', d.fullResources);
+                setText('closedResources', d.closedResources);
+                setText('pendingIncidents', d.pendingIncidents);
+                setText('verifiedIncidents', d.verifiedIncidents);
+                setText('activeAlerts', d.activeAlerts);
+
+                new Chart(document.getElementById('chResArea'), {
+                    type: 'bar',
+                    data: {labels: d.areaNames, datasets: [{label: 'Resources', data: d.resourcesPerArea, backgroundColor: '#dc3545'}]},
+                    options: baseOptions()
+                });
+
+                var stacked = baseOptions();
+                stacked.scales.x = {stacked: true};
+                stacked.scales.y.stacked = true;
+                new Chart(document.getElementById('chIncArea'), {
+                    type: 'bar',
+                    data: {
+                        labels: d.areaNames,
+                        datasets: [
+                            {label: 'Verified', data: d.verifiedIncidentsPerArea, backgroundColor: '#198754'},
+                            {label: 'Pending', data: d.pendingIncidentsPerArea, backgroundColor: '#ffc107'}
+                        ]
+                    },
+                    options: stacked
+                });
+
+                new Chart(document.getElementById('chIncType'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(d.incidentsByType),
+                        datasets: [{data: Object.values(d.incidentsByType), backgroundColor: palette}]
+                    },
+                    options: {responsive: true, maintainAspectRatio: false}
+                });
+
+                new Chart(document.getElementById('chResType'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(d.resourcesByType),
+                        datasets: [{data: Object.values(d.resourcesByType), backgroundColor: palette}]
+                    },
+                    options: {responsive: true, maintainAspectRatio: false}
+                });
+            })
+            .catch(function () {
+                document.getElementById('loadError').classList.remove('d-none');
+            });
+    })();
+</script>
+</body>
+</html>

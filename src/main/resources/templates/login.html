@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Log in')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+
+<div class="container mt-4" style="max-width: 440px;">
+    <h3 class="mb-3">Log in</h3>
+    <div class="alert alert-danger" th:if="${param.error}">
+        Wrong username or password, your account is still waiting for approval, or the account is locked for
+        15 minutes after 5 failed attempts.
+    </div>
+    <div class="alert alert-info" th:if="${param.logout}">You have been logged out.</div>
+
+    <form th:action="@{/login}" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="username">Username</label>
+            <input class="form-control" type="text" id="username" name="username" required autofocus>
+        </div>
+        <div class="mb-3">
+            <div class="d-flex justify-content-between">
+                <label class="form-label" for="password">Password</label>
+                <a th:href="@{/forgot-password}" class="small">Forgot password?</a>
+            </div>
+            <input class="form-control" type="password" id="password" name="password" required>
+        </div>
+        <button type="submit" class="btn btn-danger w-100">Log in</button>
+    </form>
+    <p class="mt-3">No account? <a th:href="@{/register}">Register here</a>.</p>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

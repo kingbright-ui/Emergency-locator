@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My reports')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+
+<div class="container mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">My reports</h3>
+        <a class="btn btn-danger" th:href="@{/incidents/new}">+ New report</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+            <tr><th>Type</th><th>Description</th><th>Area</th><th>Status</th><th>Reported</th><th>Reviewed by</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${incidents}">
+                <td th:text="${i.type.label}">Blocked road</td>
+                <td th:text="${i.description}">text</td>
+                <td th:text="${i.area.name}">Kibera</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${i.status.name() == 'VERIFIED'} ? 'text-bg-success' : (${i.status.name() == 'REJECTED'} ? 'text-bg-secondary' : 'text-bg-warning')"
+                          th:text="${i.status.label}">Pending review</span>
+                </td>
+                <td th:text="${#temporals.format(i.createdAt, 'dd MMM yyyy HH:mm')}">date</td>
+                <td th:text="${i.reviewedBy != null} ? ${i.reviewedBy} : '-'">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(incidents)}">
+                <td colspan="6" class="text-center text-muted">You have not submitted any reports yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

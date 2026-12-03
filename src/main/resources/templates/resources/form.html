@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Resource form')}"></head>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+<div th:replace="~{fragments :: flash}"></div>
+
+<div class="container mt-3 mb-5">
+    <h3 class="mb-3" th:text="${resourceForm.id == null} ? 'Add a resource' : 'Edit resource'">Resource</h3>
+
+    <form th:action="@{/resources/save}" th:object="${resourceForm}" method="post" novalidate>
+        <input type="hidden" th:field="*{id}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label" for="name">Name</label>
+                    <input class="form-control" type="text" th:field="*{name}">
+                    <div class="text-danger small" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="type">Resource type</label>
+                        <select class="form-select" th:field="*{type}">
+                            <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label}">Shelter</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="emergencyType">Emergency type</label>
+                        <select class="form-select" th:field="*{emergencyType}">
+                            <option th:each="e : ${emergencies}" th:value="${e.name()}" th:text="${e.label}">Flood</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="areaId">Area</label>
+                        <select class="form-select" th:field="*{areaId}">
+                            <option value="">-- choose area --</option>
+                            <option th:each="a : ${areas}" th:value="${a.id}" th:text="${a.name}">Kibera</option>
+                        </select>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('areaId')}" th:errors="*{areaId}"></div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="status">Status</label>
+                        <select class="form-select" th:field="*{status}">
+                            <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}">Open</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="contactPhone">Contact phone</label>
+                        <input class="form-control" type="text" th:field="*{contactPhone}" placeholder="e.g. 0712 345 678">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('contactPhone')}" th:errors="*{contactPhone}"></div>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label class="form-label" for="capacity">Capacity (people)</label>
+                        <input class="form-control" type="number" min="0" th:field="*{capacity}">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="description">Description</label>
+                    <textarea class="form-control" rows="3" th:field="*{description}"></textarea>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Location: click the map to set the pin</label>
+                <div id="pickMap" style="height: 300px; border-radius: .5rem;" class="mb-3"></div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label" for="latitude">Latitude</label>
+                        <input class="form-control" type="number" step="any" th:field="*{latitude}">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}"></div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label" for="longitude">Longitude</label>
+                        <input class="form-control" type="number" step="any" th:field="*{longitude}">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-danger">Save resource</button>
+        <a class="btn btn-outline-secondary" th:href="@{/resources}">Cancel</a>
+    </form>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (function () {
+        var latEl = document.getElementById('latitude');
+        var lngEl = document.getElementById('longitude');
+        var lat = parseFloat(latEl.value);
+        var lng = parseFloat(lngEl.value);
+        var hasPoint = !isNaN(lat) && !isNaN(lng);
+
+        var map = L.map('pickMap').setView(hasPoint ? [lat, lng] : [-1.2921, 36.8219], hasPoint ? 16 : 11);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        var marker = hasPoint ? L.marker([lat, lng]).addTo(map) : null;
+
+        function setPoint(la, ln) {
+            latEl.value = la.toFixed(6);
+            lngEl.value = ln.toFixed(6);
+            if (marker) { marker.setLatLng([la, ln]); } else { marker = L.marker([la, ln]).addTo(map); }
+        }
+
+        map.on('click', function (e) { setPoint(e.latlng.lat, e.latlng.lng); });
+
+        function syncFromInputs() {
+            var la = parseFloat(latEl.value), ln = parseFloat(lngEl.value);
+            if (!isNaN(la) && !isNaN(ln)) { setPoint(la, ln); map.setView([la, ln], 16); }
+        }
+        latEl.addEventListener('change', syncFromInputs);
+        lngEl.addEventListener('change', syncFromInputs);
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Publish alert')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container mt-3 mb-5" style="max-width: 640px;">
+    <h3 class="mb-1">Publish an alert</h3>
+    <p class="text-muted">The alert appears at the top of the public map page until it expires or you deactivate it.</p>
+
+    <form th:action="@{/alerts/save}" th:object="${alertForm}" method="post" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="title">Title</label>
+            <input class="form-control" type="text" th:field="*{title}" placeholder="e.g. River level rising near Kibera bridge">
+            <div class="text-danger small" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label class="form-label" for="severity">Severity</label>
+                <select class="form-select" th:field="*{severity}">
+                    <option th:each="s : ${severities}" th:value="${s.name()}" th:text="${s.label}">Warning</option>
+                </select>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label class="form-label" for="areaId">Area</label>
+                <select class="form-select" th:field="*{areaId}">
+                    <option value="" th:if="${canAllAreas}">All areas</option>
+                    <option th:each="a : ${areas}" th:value="${a.id}" th:text="${a.name}">Kibera</option>
+                </select>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="hours">Keep visible for</label>
+            <select class="form-select" th:field="*{hours}">
+                <option value="6">6 hours</option>
+                <option value="24">24 hours</option>
+                <option value="72">3 days</option>
+                <option value="168">7 days</option>
+            </select>
+            <div class="text-danger small" th:if="${#fields.hasErrors('hours')}" th:errors="*{hours}"></div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="message">Message</label>
+            <textarea class="form-control" rows="4" th:field="*{message}"
+                      placeholder="Say what is happening and what people should do."></textarea>
+            <div class="text-danger small" th:if="${#fields.hasErrors('message')}" th:errors="*{message}"></div>
+        </div>
+        <button type="submit" class="btn btn-danger">Publish alert</button>
+        <a class="btn btn-outline-secondary" th:href="@{/alerts}">Cancel</a>
+    </form>
+</div>
+
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>
