@@ -85,7 +85,8 @@ public class AuthController {
 
                 boolean sent = emailService.sendPasswordResetEmail(email.trim().toLowerCase(), resetLink);
                 if (!sent) {
-                    redirect.addFlashAttribute("resetLink", resetLink);
+                    redirect.addFlashAttribute("error", "Unable to send reset email right now. Please check email server configuration.");
+                    return "redirect:/forgot-password";
                 }
             }
             redirect.addFlashAttribute("success",

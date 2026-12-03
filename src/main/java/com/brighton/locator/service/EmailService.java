@@ -17,7 +17,7 @@ public class EmailService {
 
     public boolean sendPasswordResetEmail(String toEmail, String resetLink) {
         if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
-            System.out.println("MAIL_USERNAME not configured. Reset link for " + toEmail + ": " + resetLink);
+            System.err.println("Email not sent: MAIL_USERNAME is not configured.");
             return false;
         }
         try {
