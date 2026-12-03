@@ -2,6 +2,7 @@ package com.brighton.locator.controller;
 
 import com.brighton.locator.dto.RegisterForm;
 import com.brighton.locator.model.Role;
+import com.brighton.locator.service.EmailService;
 import com.brighton.locator.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -20,9 +21,11 @@ import java.util.Optional;
 public class AuthController {
 
     private final UserService userService;
+    private final EmailService emailService;
 
-    public AuthController(UserService userService) {
+    public AuthController(UserService userService, EmailService emailService) {
         this.userService = userService;
+        this.emailService = emailService;
     }
 
     @GetMapping("/login")
@@ -72,14 +75,21 @@ public class AuthController {
         try {
             Optional<String> tokenOpt = userService.createPasswordResetToken(email);
             if (tokenOpt.isPresent()) {
-                String baseUrl = request.getRequestURL().toString().replace(request.getRequestURI(), "");
+                String forwardedProto = request.getHeader("X-Forwarded-Proto");
+                String scheme = (forwardedProto != null) ? forwardedProto : request.getScheme();
+                String host = request.getHeader("Host");
+                String baseUrl = (host != null)
+                        ? scheme + "://" + host
+                        : request.getRequestURL().toString().replace(request.getRequestURI(), "");
                 String resetLink = baseUrl + "/reset-password?token=" + tokenOpt.get();
-                // Logs to console; can also be passed to an EmailService
-                System.out.println("PASSWORD RESET LINK for " + email + ": " + resetLink);
-                redirect.addFlashAttribute("resetLink", resetLink);
+
+                boolean sent = emailService.sendPasswordResetEmail(email.trim().toLowerCase(), resetLink);
+                if (!sent) {
+                    redirect.addFlashAttribute("resetLink", resetLink);
+                }
             }
             redirect.addFlashAttribute("success",
-                    "If an account exists for that email, a password reset link has been generated (valid for 30 minutes).");
+                    "If an account exists for that email, a password reset link has been sent to your inbox (valid for 30 minutes).");
         } catch (IllegalArgumentException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
